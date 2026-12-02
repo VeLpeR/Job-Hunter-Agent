@@ -1,0 +1,27 @@
+# Secrets & local environment
+.env
+*.env.local
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Local SQLite database & exported resumes
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Python caches & test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/

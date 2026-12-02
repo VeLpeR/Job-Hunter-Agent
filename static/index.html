@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Hunter Agent — Role Fit, Fresh Jobs & Resume Match</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-dot">JH</div>
+      <div>
+        <h1>Job Hunter Agent</h1>
+        <p class="subtitle">Resume Role-Fit &bull; Last 5–7 Days Job Finder &bull; 0–100 Match Scorer</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="llmBadge" class="pill pill-muted">Mode: Heuristic</span>
+      <button id="openSettingsBtn" class="btn btn-secondary">⚙ API Keys / Settings</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- STEP 1: RESUME UPLOAD & ROLE DISCOVERY -->
+    <section class="card" id="resumeSection">
+      <div class="card-header">
+        <div>
+          <span class="step-badge">Step 1</span>
+          <h2>Upload Resume &amp; Discover Best-Fit Roles</h2>
+        </div>
+        <button id="loadSampleBtn" class="btn btn-ghost">Load Sample Resume</button>
+      </div>
+
+      <div class="resume-input-grid">
+        <div class="upload-box" id="dropZone">
+          <input type="file" id="resumeFile" accept=".pdf,.docx,.txt,.md" hidden />
+          <div class="upload-icon">📄</div>
+          <p><strong>Drop your resume here</strong> or <button type="button" id="browseBtn" class="link-btn">browse file</button></p>
+          <span class="muted-text">Supports PDF, DOCX, TXT, MD</span>
+          <span id="selectedFileName" class="file-chip hidden"></span>
+        </div>
+
+        <div class="paste-box">
+          <label for="resumeText">Or paste resume text directly</label>
+          <textarea id="resumeText" rows="5" placeholder="Paste your resume text here..."></textarea>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button id="analyzeBtn" class="btn btn-primary">Analyze Resume &amp; Find My Roles</button>
+        <span id="analyzeStatus" class="status-text"></span>
+      </div>
+
+      <!-- Analyzed Profile Output -->
+      <div id="profilePanel" class="profile-panel hidden">
+        <div class="profile-meta">
+          <div>
+            <h3 id="candidateName">—</h3>
+            <p id="candidateSummary" class="muted-text"></p>
+          </div>
+          <div class="meta-badges">
+            <span id="seniorityBadge" class="pill pill-blue"></span>
+            <span id="yearsBadge" class="pill pill-muted"></span>
+          </div>
+        </div>
+
+        <div class="profile-columns">
+          <div>
+            <h4>Roles You Fit Best (Click to Select for Search)</h4>
+            <div id="recommendedRoles" class="roles-list"></div>
+          </div>
+          <div>
+            <h4>Extracted Skills</h4>
+            <div id="extractedSkills" class="tags-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: SEARCH FILTERS -->
+    <section class="card" id="searchSection">
+      <div class="card-header">
+        <div>
+          <span class="step-badge">Step 2</span>
+          <h2>Search Fresh Online Jobs &amp; Score Against Resume</h2>
+        </div>
+      </div>
+
+      <div class="search-grid">
+        <div class="field field-wide">
+          <label for="searchQueries">Target Role Queries (comma-separated)</label>
+          <input type="text" id="searchQueries" placeholder="e.g. Python Backend Developer, AI Engineer LLM, Full Stack Developer" />
+        </div>
+
+        <div class="field">
+          <label for="maxAgeDays">Posted Within</label>
+          <select id="maxAgeDays">
+            <option value="3">Last 3 days</option>
+            <option value="5" selected>Last 5 days</option>
+            <option value="7">Last 7 days (1 week)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="locationInput">Location (e.g. India, Remote)</label>
+          <input type="text" id="locationInput" placeholder="e.g. India, Bengaluru, Remote" value="India" />
+        </div>
+
+        <div class="field field-wide">
+          <label for="customBoards">Optional Extra Company Career Boards (Greenhouse / Lever / Ashby URLs or slugs)</label>
+          <input type="text" id="customBoards" placeholder="e.g. https://boards.greenhouse.io/anthropic, lever:netflix" />
+        </div>
+
+        <div class="field field-span-4 toggles-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="remoteOnly" />
+            <span>Remote jobs only</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="excludeRestrictedRemote" checked />
+            <span>Hide Region-Locked Remote (US / EU / UK-only)</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="includeIndiaBoards" checked />
+            <span>Include India Tech Company Boards (Zscaler, Databricks, Stripe, Meesho, CRED, Groww...)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button id="searchJobsBtn" class="btn btn-primary">Find Recent Jobs (60+ Match) &amp; Rate Suitability</button>
+        <span id="searchStatus" class="status-text"></span>
+      </div>
+
+      <div id="sourceReports" class="source-reports hidden"></div>
+    </section>
+
+    <!-- STEP 3: SCORED JOB RESULTS -->
+    <section class="card" id="resultsSection">
+      <div class="card-header">
+        <div>
+          <span class="step-badge">Step 3</span>
+          <h2>Matched Jobs (60+ Only), Apply Links &amp; Resume Update Actions</h2>
+        </div>
+        <div class="stats-bar" id="statsBar">
+          <span class="stat-pill">Showing (60+): <strong id="statTotal">0</strong></span>
+          <span class="stat-pill stat-green">95–100 Apply As-Is: <strong id="statApply">0</strong></span>
+          <span class="stat-pill stat-amber">75–94 Update Resume: <strong id="statUpdate">0</strong></span>
+          <span class="stat-pill stat-gray">60–74 Moderate: <strong id="statModerate">0</strong></span>
+          <span class="stat-pill stat-applied">✓ Applied: <strong id="statApplied">0</strong></span>
+        </div>
+      </div>
+
+      <div class="filter-toolbar">
+        <div class="filter-tabs" id="filterTabs">
+          <button class="tab-btn active" data-filter="all">All (60+)</button>
+          <button class="tab-btn" data-filter="recommended">75+ Recommended</button>
+          <button class="tab-btn" data-filter="apply_as_is">95+ Apply As-Is</button>
+          <button class="tab-btn" data-filter="update_resume">75–94 Needs Update</button>
+          <button class="tab-btn" data-filter="applied">Applied ✓</button>
+        </div>
+        <div class="filter-right">
+          <label class="checkbox-label">
+            <input type="checkbox" id="hideApplied" />
+            <span>Hide Applied</span>
+          </label>
+          <input type="text" id="textFilter" class="filter-search" placeholder="Filter by title, company, location..." />
+        </div>
+      </div>
+
+      <div id="jobsList" class="jobs-list">
+        <div class="empty-state">
+          Upload &amp; analyze your resume in Step 1, then click <strong>Find Recent Jobs &amp; Rate Suitability</strong> to see live matched roles here.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RESUME UPDATE / TAILOR MODAL -->
+  <div id="tailorModal" class="modal hidden">
+    <div class="modal-backdrop" id="closeTailorBackdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="tailorModalTitle">Tailor Resume for Job</h3>
+          <p id="tailorModalSub" class="muted-text"></p>
+        </div>
+        <button class="btn btn-ghost" id="closeTailorBtn">✕</button>
+      </div>
+
+      <div id="tailorLoading" class="loading-box hidden">
+        <div class="spinner"></div>
+        <p>Analyzing job description gaps and generating tailored resume updates...</p>
+      </div>
+
+      <div id="tailorContent" class="modal-body hidden">
+        <div class="score-compare">
+          <div class="score-box">
+            <span class="muted-text">Current Score</span>
+            <strong id="tailorCurrentScore" class="score-big">—</strong>
+          </div>
+          <div class="arrow">→</div>
+          <div class="score-box score-box-green">
+            <span class="muted-text">Estimated After Update</span>
+            <strong id="tailorNewScore" class="score-big">—</strong>
+          </div>
+          <div class="tailor-actions-top">
+            <button id="regenTailorBtn" class="btn btn-secondary">↻ Regenerate</button>
+          </div>
+        </div>
+
+        <div class="tailor-insights">
+          <div>
+            <h4>What Changed / Recommendations</h4>
+            <ul id="tailorChangesList" class="bullet-list"></ul>
+          </div>
+          <div>
+            <h4>Missing JD Keywords (Add Only If Accurate)</h4>
+            <div id="tailorKeywordsList" class="tags-wrap"></div>
+          </div>
+        </div>
+
+        <div class="editor-block">
+          <label for="tailorMarkdown">Editable Tailored Resume (Markdown)</label>
+          <textarea id="tailorMarkdown" rows="14"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button id="copyTailoredBtn" class="btn btn-secondary">Copy Text</button>
+          <button id="downloadDocxBtn" class="btn btn-secondary">⬇ Download .DOCX</button>
+          <button id="downloadPdfBtn" class="btn btn-primary">⬇ Download .PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-backdrop" id="closeSettingsBackdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3>API Keys &amp; Job Sources</h3>
+          <p class="muted-text">Works out-of-the-box for free. Add keys below to unlock AI scoring/tailoring &amp; LinkedIn/Indeed aggregation.</p>
+        </div>
+        <button class="btn btn-ghost" id="closeSettingsBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="cfgGeminiKey">Gemini API Key (Recommended for smart scoring &amp; resume updates)</label>
+          <input type="password" id="cfgGeminiKey" placeholder="Leave blank to keep existing or use heuristic mode" />
+        </div>
+        <div class="field">
+          <label for="cfgGeminiModel">Gemini Model</label>
+          <input type="text" id="cfgGeminiModel" value="gemini-2.5-flash" />
+        </div>
+        <hr class="divider" />
+        <div class="field">
+          <label for="cfgOpenAiKey">Or OpenAI / Groq / Ollama API Key</label>
+          <input type="password" id="cfgOpenAiKey" placeholder="Optional" />
+        </div>
+        <div class="settings-row">
+          <div class="field">
+            <label for="cfgOpenAiUrl">Base URL</label>
+            <input type="text" id="cfgOpenAiUrl" value="https://api.openai.com/v1" />
+          </div>
+          <div class="field">
+            <label for="cfgOpenAiModel">Model</label>
+            <input type="text" id="cfgOpenAiModel" value="gpt-4o-mini" />
+          </div>
+        </div>
+        <hr class="divider" />
+        <div class="field">
+          <label for="cfgRapidApiKey">RapidAPI Key for JSearch (Google Jobs / LinkedIn / Indeed)</label>
+          <input type="password" id="cfgRapidApiKey" placeholder="Optional" />
+        </div>
+        <div class="settings-row">
+          <div class="field">
+            <label for="cfgAdzunaId">Adzuna App ID</label>
+            <input type="text" id="cfgAdzunaId" placeholder="Optional" />
+          </div>
+          <div class="field">
+            <label for="cfgAdzunaKey">Adzuna App Key</label>
+            <input type="password" id="cfgAdzunaKey" placeholder="Optional" />
+          </div>
+          <div class="field">
+            <label for="cfgAdzunaCountry">Country</label>
+            <input type="text" id="cfgAdzunaCountry" value="in" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span id="settingsStatus" class="status-text"></span>
+          <button id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
